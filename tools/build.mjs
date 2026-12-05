@@ -19,11 +19,16 @@ for (const [source, dest] of [
   ],
   ['node_modules/exceljs/LICENSE', 'licenses/ExcelJS-MIT.txt'],
   ['README.md', 'README.md'],
+  ['README.zh-CN.md', 'README.zh-CN.md'],
   ['README.zh-CN.md', '使用说明.md'],
+  ['CONTRIBUTING.md', 'CONTRIBUTING.md'],
+  ['SECURITY.md', 'SECURITY.md'],
   ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md'],
+  ['LICENSE', 'LICENSE'],
   ['LICENSE', 'LICENSE.txt'],
 ])
   await copyFile(path.join(root, source), path.join(target, dest));
+await cp(path.join(root, 'docs'), path.join(target, 'docs'), { recursive: true });
 await copyFile(
   path.join(root, 'node_modules/exceljs/dist/exceljs.min.js.LICENSE.txt'),
   path.join(target, 'licenses/ExcelJS-bundle-NOTICES.txt'),

@@ -33,7 +33,9 @@ for (const file of [
   'licenses/WPPConnect-bundle-NOTICES.txt',
   'licenses/ExcelJS-MIT.txt',
   'README.md',
+  'README.zh-CN.md',
   '使用说明.md',
+  'LICENSE',
   'THIRD_PARTY_NOTICES.md',
 ])
   assert.ok((await readFile(path.join(dist, file))).length > 0, file);
