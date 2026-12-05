@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "WA Batch — WhatsApp messaging"
+  },
+  "extensionDescription": {
+    "message": "Local contacts, Excel templates, personalized messages, attachments, and a resumable WhatsApp Web queue."
+  },
+  "actionTitle": {
+    "message": "Open WA Batch"
+  }
+}

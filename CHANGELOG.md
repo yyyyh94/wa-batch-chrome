@@ -1,0 +1,28 @@
+# Changelog / 更新记录
+
+## 1.2.0
+
+- English and Simplified Chinese UI, with a persistent language picker and browser-language default.
+- Localized labels, queue states, validation errors, dialogs and export statuses; user content is preserved.
+- English and Chinese README files, contribution notes, licensing notices, portable build/package scripts and CI.
+- Fresh dependency installation verified from a regenerated lockfile.
+
+中英文界面、语言记忆和默认跟随浏览器；提示、状态、错误、对话框和导出状态支持双语，用户内容保持原样。增加双语文档、贡献说明、第三方授权、构建打包脚本和自动检查，并验证全新依赖安装。
+
+## 1.1.2
+
+One selection checkbox per contact; removed the duplicate opt-in gate. Import/export no longer requires opt_in; legacy columns are accepted and ignored.
+
+每个联系人只保留一个选择框，去掉重复的接收许可限制；导入导出不再需要 opt_in，旧字段仍兼容。
+
+## 1.1.1
+
+Generate a local runtime function instead of relying on a second file-based injection. Verify loading even when the legacy vendor file is missing.
+
+使用本地函数初始化适配器，修复旧 vendor 文件读取依赖。
+
+## 1.1.0
+
+Compact side-panel interface, draft fixes, strict import validation and interruption recovery tests.
+
+紧凑界面、草稿修复、导入校验和中断恢复验证。

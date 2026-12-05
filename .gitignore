@@ -1,0 +1,16 @@
+node_modules/
+dist/
+release/
+test-artifacts/
+.browsers/
+.npm-cache/
+src/lib/wa-runtime.js
+.env
+.env.*
+!.env.example
+*.log
+*.crx
+*.pem
+*.key
+.DS_Store
+Thumbs.db
