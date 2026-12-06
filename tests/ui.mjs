@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(root, '.browsers');
-const { chromium } = await import('@playwright/test');
+const { chromium, expect } = await import('@playwright/test');
 const extension = path.resolve(process.env.WA_BATCH_OUTPUT || path.join(root, 'dist')),
   artifacts = path.join(root, 'test-artifacts');
 await mkdir(artifacts, { recursive: true });
@@ -365,14 +365,16 @@ try {
   await panel.locator('#check-connection').click();
   await panel.locator('#connection-dot.online').waitFor();
   await panel.locator('#queue-content [data-start]').click();
-  await panel.waitForFunction(
-    async () => {
-      const r = await chrome.runtime.sendMessage({ type: 'snapshot' });
-      return r.data.campaigns[0].recipients[0].status === 'submitted';
-    },
-    null,
-    { timeout: 45000 },
-  );
+  // Snapshot requests are async; poll their resolved status before pressing pause.
+  await expect
+    .poll(
+      async () => {
+        const r = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'snapshot' }));
+        return r.data.campaigns[0].recipients[0].status;
+      },
+      { timeout: 45000 },
+    )
+    .toBe('submitted');
   step('Real extension scripting bridge submits text + attachment against local mock only');
   await panel.locator('#queue-content [data-pause]').click();
   snap = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'snapshot' }));
