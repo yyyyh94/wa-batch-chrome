@@ -34,6 +34,7 @@ let state = { contacts: [], campaigns: [], templates: [], settings: {} },
   draftTimer;
 let lastImportErrors = [];
 const recordPages = new Map();
+const recordListStates = new Map();
 setLanguage(resolveSavedLanguage());
 function resolveSavedLanguage() {
   try {
@@ -418,7 +419,7 @@ function rowsHTML(c) {
         )
       : '';
   return t(
-    '<div class="table-wrap recipient-records" data-view="{2}" tabindex="0" role="region" aria-label="收件人记录"><table><thead><tr><th>联系人 / 内容</th><th>状态</th></tr></thead><tbody>{0}</tbody></table></div>{1}',
+    '<details class="list-disclosure record-disclosure" data-list-key="{3}" {5}><summary><span>收件人记录 <span class="count">{4}</span></span><span class="disclosure-state"><span class="when-closed">展开</span><span class="when-open">收起</span></span></summary><div class="table-wrap recipient-records" data-view="{2}" tabindex="0" role="region" aria-label="收件人记录"><table><thead><tr><th>联系人 / 内容</th><th>状态</th></tr></thead><tbody>{0}</tbody></table></div>{1}<p class="hint">{6} 已跳过</p></details>',
     c.recipients
       .slice(current * 50, current * 50 + 50)
       .map((r) =>
@@ -448,9 +449,16 @@ function rowsHTML(c) {
       .join(''),
     pager,
     esc(c.id + ':' + current),
+    esc(c.id),
+    c.recipients.length,
+    c.recipients.some((r) => r.status === 'uncertain') ? 'open' : '',
+    progress(c).skipped,
   );
 }
 function replaceRecordContent(container, html) {
+  const previousList = container.querySelector('.record-disclosure');
+  if (previousList)
+    recordListStates.set(container.id + ':' + previousList.dataset.listKey, previousList.open);
   const policyOpen = container.querySelector('.queue-policy')?.open;
   const previous = container.querySelector('.recipient-records');
   const view = previous?.dataset.view;
@@ -459,6 +467,9 @@ function replaceRecordContent(container, html) {
     [...(previous?.querySelectorAll('details[open]') || [])].map((el) => el.dataset.recipient),
   );
   container.innerHTML = html;
+  const list = container.querySelector('.record-disclosure');
+  const listKey = list && container.id + ':' + list.dataset.listKey;
+  if (list && recordListStates.has(listKey)) list.open = recordListStates.get(listKey);
   if (policyOpen) container.querySelector('.queue-policy')?.setAttribute('open', '');
   const records = container.querySelector('.recipient-records');
   if (!records || records.dataset.view !== view) return;
@@ -479,7 +490,7 @@ function renderQueue() {
   replaceRecordContent(
     $('#queue-content'),
     t(
-      '<div class="progress-summary"><div class="progress-top"><div><h2>{0}</h2><small class="muted">{1}</small></div><span class="badge {2}">{3}</span></div><div class="progress-numbers"><strong>已处理 {4} / {5} 人</strong><span>{6}%</span></div><div class="progress-track"><i style="width:{7}%"></i></div><p class="small muted" id="next-send-label"></p><div class="stats"><div class="stat"><strong>{8}</strong><span>已提交</span></div><div class="stat"><strong>{9}</strong><span>待发送</span></div><div class="stat"><strong>{10}</strong><span>失败</span></div><div class="stat"><strong>{11}</strong><span>待核对</span></div></div></div>{12}<div class="queue-controls">{13}{14}<button class="secondary" data-export-log="{15}">导出记录</button></div><details class="queue-policy"><summary>发送设置与说明</summary><p class="hint">今日已尝试 {16} 次。活动间隔 {17}–{18} 秒，每 {19} 位休息 {20} 秒。<br>已提交 ≠ 已送达或已读。电脑休眠或关闭 Chrome 后，发送会延后。</p></details><div class="section-heading"><h2>收件人记录</h2><span class="muted small">{21} 已跳过</span></div>{22}',
+      '<div class="progress-summary"><div class="progress-top"><div><h2>{0}</h2><small class="muted">{1}</small></div><span class="badge {2}">{3}</span></div><div class="progress-numbers"><strong>已处理 {4} / {5} 人</strong><span>{6}%</span></div><div class="progress-track"><i style="width:{7}%"></i></div><p class="small muted" id="next-send-label"></p><div class="stats"><div class="stat"><strong>{8}</strong><span>已提交</span></div><div class="stat"><strong>{9}</strong><span>待发送</span></div><div class="stat"><strong>{10}</strong><span>失败</span></div><div class="stat"><strong>{11}</strong><span>待核对</span></div></div></div>{12}<div class="queue-controls">{13}{14}<button class="secondary" data-export-log="{15}">导出记录</button></div><details class="queue-policy"><summary>发送设置与说明</summary><p class="hint">今日已尝试 {16} 次。活动间隔 {17}–{18} 秒，每 {19} 位休息 {20} 秒。<br>已提交 ≠ 已送达或已读。电脑休眠或关闭 Chrome 后，发送会延后。</p></details>{21}',
       esc(c.name),
       date(c.createdAt),
       esc(c.status),
@@ -511,7 +522,6 @@ function renderQueue() {
       c.settings.maxDelay,
       c.settings.batchSize,
       c.settings.cooldown,
-      p.skipped,
       rowsHTML(c),
     ),
   );
@@ -531,6 +541,7 @@ function countdown() {
       : t('内容与发送进度已保存在本地');
 }
 function renderHistory() {
+  $('#history-count').textContent = state.campaigns.length;
   $('#history-list').innerHTML = state.campaigns.length
     ? state.campaigns
         .map((c) => {

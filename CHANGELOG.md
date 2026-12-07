@@ -1,5 +1,13 @@
 # Changelog / 更新记录
 
+## 1.3.1
+
+- Keep message editing and preview vertically stacked at every panel width.
+- Recipient logs start collapsed; contacts and activity history can also be folded.
+- Remember each recipient log's expanded state during refresh and navigation; expanded lists retain internal scrolling.
+
+消息编辑与预览恢复为上下排列；任务收件人记录默认收起，联系人名单和活动历史也可折叠；刷新与切换页面时保留明细展开状态，展开后继续限高滚动。仅调整显示，不改变队列或发送逻辑。
+
 ## 1.3.0
 
 - Consistent, compact navigation, spacing and controls across all five views.

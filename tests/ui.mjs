@@ -115,6 +115,12 @@ try {
   );
   assert.equal(await panel.locator('#go-compose').isDisabled(), false);
   step('Imported selection survives closing and reopening the panel');
+  await panel.locator('#contact-list-section > summary').click();
+  assert.equal(await panel.locator('#contact-table').isVisible(), false);
+  assert.equal(await panel.locator('#go-compose').isDisabled(), false);
+  await panel.locator('#contact-list-section > summary').click();
+  assert.equal(await panel.locator('#selection-count').textContent(), '已选 2');
+  step('Contact list collapses without changing selection or the compose action');
   const templateDownload = panel.waitForEvent('download');
   await panel.locator('#download-template').click();
   const templateFile = await templateDownload;
@@ -337,6 +343,10 @@ try {
   assert.equal(campaign.files.length, 1);
   assert.equal(campaign.status, 'paused');
   step('Campaign freezes per-contact messages and attachments without automatically sending');
+  assert.equal(await panel.locator('#queue-content .record-disclosure').getAttribute('open'), null);
+  assert.equal(await panel.locator('#queue-content .recipient-records').isVisible(), false);
+  assert.equal(await panel.locator('#queue-content [data-start]').isVisible(), true);
+  step('Recipient logs start collapsed while activity progress and controls stay visible');
   assert.equal(await panel.locator('#message-text').inputValue(), '');
   assert.equal(await panel.locator('#attachment-count').textContent(), '0');
   step('Creating a campaign clears its old editor content and attachment draft');
@@ -453,6 +463,7 @@ try {
   await panel.locator('[data-tab=history]').click();
   await panel.locator(`[data-view="${large.id}"]`).click();
   await panel.locator(`[data-open-queue="${large.id}"]`).click();
+  await panel.locator('#queue-content .record-disclosure > summary').click();
   assert.equal(await panel.locator('#queue-content tbody tr').count(), 50);
   assert.equal(await panel.locator('#queue-content img').count(), 0);
   await panel.locator('#queue-content [data-record-page="1"]').click();
@@ -461,6 +472,11 @@ try {
   const records = panel.locator('#queue-content .recipient-records');
   for (const view of ['queue', 'history']) {
     await panel.locator(`[data-tab=${view}]`).click();
+    const disclosure = panel.locator(
+      `#${view === 'queue' ? 'queue-content' : 'history-detail'} .record-disclosure`,
+    );
+    if (!(await disclosure.evaluate((el) => el.open)))
+      await disclosure.locator(':scope > summary').click();
     const metrics = await panel
       .locator(`#${view === 'queue' ? 'queue-content' : 'history-detail'} .recipient-records`)
       .evaluate((el) => ({
@@ -518,6 +534,22 @@ try {
   step(
     'Queue and history logs stay compact, scroll internally and preserve expanded details on refresh',
   );
+  await panel.locator('#queue-content .record-disclosure > summary').click();
+  await panel.locator('#language-picker').selectOption('en');
+  assert.equal(await records.isVisible(), false);
+  assert.equal(
+    await panel.locator('#queue-content .record-disclosure .when-closed').textContent(),
+    'Expand',
+  );
+  await panel.locator('[data-tab=history]').click();
+  await panel.locator('#history-list-section > summary').click();
+  assert.equal(await panel.locator('#history-list').isVisible(), false);
+  await panel.locator('#history-list-section > summary').click();
+  await panel.locator('[data-tab=queue]').click();
+  assert.equal(await records.isVisible(), false);
+  await panel.locator('#queue-content .record-disclosure > summary').click();
+  await panel.locator('#language-picker').selectOption('zh');
+  step('Queue collapse survives language changes and navigation; activity history can also fold');
   await panel.evaluate(async (id) => {
     const db = await import('./lib/db.js');
     const c = await db.get('campaigns', id);
@@ -646,6 +678,16 @@ try {
     }
   }
   step('English layout fits 320, 360, 450 and 800 px widths');
+  for (const width of [320, 450, 800]) {
+    await panel.setViewportSize({ width, height: 1000 });
+    await panel.locator('[data-tab=compose]').click();
+    const editor = await panel.locator('.compose-editor').boundingBox();
+    const preview = await panel.locator('.preview-card').boundingBox();
+    assert.ok(preview.y >= editor.y + editor.height, `Preview must be below editor at ${width}px`);
+    assert.ok(Math.abs(preview.x - editor.x) <= 1);
+  }
+  await panel.locator('[data-tab=settings]').click();
+  step('Message editing and preview stay vertically stacked at narrow and wide widths');
   await panel.locator('#language-picker').selectOption('zh');
   assert.equal(await panel.locator('#settings h1').textContent(), '设置');
   await panel.locator('[data-tab=contacts]').click();

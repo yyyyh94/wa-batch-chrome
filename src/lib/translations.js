@@ -1,6 +1,10 @@
 // Chinese source strings are stable message identifiers. User content is never translated.
 export const EN = {
   联系人名单: 'Contact list',
+  展开: 'Expand',
+  收起: 'Collapse',
+  活动记录: 'Activities',
+  '{6} 已跳过': '{6} skipped',
   发送设置与说明: 'Sending settings and notes',
   'WA-Batch-导入错误.csv': 'WA-Batch-import-errors.csv',
   'WA-Batch-发送记录-{0}.csv': 'WA-Batch-send-log-{0}.csv',

@@ -449,6 +449,44 @@ details[open] > summary {
 .recipient-records .row-detail {
   margin-top: 1px;
 }
+.list-disclosure {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.list-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  list-style: none;
+}
+.list-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.list-disclosure > summary::before {
+  content: '▸';
+  color: var(--muted);
+}
+.list-disclosure[open] > summary::before {
+  content: '▾';
+}
+.list-disclosure[open] > summary {
+  margin-bottom: 0;
+}
+.disclosure-state {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.list-disclosure[open] > summary .when-closed,
+.list-disclosure:not([open]) > summary .when-open {
+  display: none;
+}
 table {
   border-collapse: collapse;
   width: 100%;
@@ -956,6 +994,11 @@ td:last-child {
   padding: 11px 12px;
   margin: 8px 0;
 }
+#history-list {
+  max-height: min(360px, 42vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
 .activity-head {
   display: flex;
   justify-content: space-between;
@@ -1131,15 +1174,6 @@ dialog::backdrop {
   }
   .manual-grid {
     grid-template-columns: 1.8fr 1.2fr auto;
-  }
-  .compose-layout {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 14px;
-  }
-  .compose-layout > .preview-card {
-    position: sticky;
-    top: 128px;
   }
   .compose-actions {
     display: grid;
