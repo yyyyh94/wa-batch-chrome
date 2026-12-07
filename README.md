@@ -14,6 +14,7 @@ A local-first Chrome side-panel extension for WhatsApp Web. Import contacts from
 - Save reusable templates, override messages per contact, and use `[[Hi|Hello]]` alternatives.
 - Attach images, videos, or documents; optionally send media as documents.
 - Track progress, pause or cancel activities, review history, and export submission logs.
+- Browse compact recipient logs with internal scrolling and a fixed header; refreshes preserve your position.
 - Configure random intervals, daily limits, batch breaks, and consecutive-failure stops.
 - Persist drafts, contacts, files, and history in the browser. No hosted backend, analytics, or cloud sync.
 - Keep uncertain submissions paused for manual review rather than automatically retrying.

@@ -391,6 +391,33 @@ details[open] > summary {
   border-radius: 5px;
   background: #fff;
 }
+.recipient-records {
+  max-height: min(280px, 38vh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+.recipient-records:focus-visible {
+  outline: 2px solid #44a695;
+  outline-offset: 2px;
+}
+.recipient-records th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 1px 0 var(--line);
+}
+.recipient-records td,
+.recipient-records th {
+  padding: 5px 8px;
+}
+.recipient-records td,
+.recipient-records .phone {
+  line-height: 1.4;
+}
+.recipient-records .row-detail {
+  margin-top: 1px;
+}
 table {
   border-collapse: collapse;
   width: 100%;

@@ -211,9 +211,15 @@ try {
   await panel.locator('#select-all').check();
   await panel.locator('#manual-details summary').click();
   await panel.locator('#toast').evaluate((el) => (el.hidden = true));
-  await panel.screenshot({ path: path.join(artifacts, 'contacts-preview.png'), fullPage: true });
+  await panel.screenshot({
+    path: path.join(artifacts, 'contacts-preview.png'),
+    fullPage: true,
+  });
   await panel.locator('#language-picker').selectOption('en');
-  await panel.screenshot({ path: path.join(artifacts, 'contacts-en.png'), fullPage: true });
+  await panel.screenshot({
+    path: path.join(artifacts, 'contacts-en.png'),
+    fullPage: true,
+  });
   await panel.locator('#language-picker').selectOption('zh');
   await panel.locator('#go-compose').click();
   assert.equal(await panel.locator('#compose input[type=checkbox]').count(), 1);
@@ -245,9 +251,11 @@ try {
   assert.match(await panel.locator('#message-text').inputValue(), /company/);
   assert.equal(await panel.locator('#delete-template').isDisabled(), true);
   step('Deleting a saved template keeps the current editor text');
-  await panel
-    .locator('#attachment-input')
-    .setInputFiles({ name: 'empty.txt', mimeType: 'text/plain', buffer: Buffer.alloc(0) });
+  await panel.locator('#attachment-input').setInputFiles({
+    name: 'empty.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.alloc(0),
+  });
   await panel.locator('#toast').filter({ hasText: '不能添加空文件' }).waitFor();
   assert.equal(await panel.locator('.attachment').count(), 0);
   await panel.locator('#attachment-input').setInputFiles({
@@ -259,8 +267,16 @@ try {
   assert.equal(await panel.locator('.attachment').count(), 0);
   step('Empty and oversized attachments are rejected before storage');
   await panel.locator('#attachment-input').setInputFiles([
-    { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('photo fixture') },
-    { name: 'video.mp4', mimeType: 'video/mp4', buffer: Buffer.from('video fixture') },
+    {
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('photo fixture'),
+    },
+    {
+      name: 'video.mp4',
+      mimeType: 'video/mp4',
+      buffer: Buffer.from('video fixture'),
+    },
   ]);
   await panel.locator('#attachment-count').filter({ hasText: '2' }).waitFor();
   assert.equal(
@@ -307,7 +323,10 @@ try {
   });
   await panel.locator('.attachment strong').filter({ hasText: '说明.txt' }).waitFor();
   await panel.locator('#toast').evaluate((el) => (el.hidden = true));
-  await panel.screenshot({ path: path.join(artifacts, 'preview.png'), fullPage: true });
+  await panel.screenshot({
+    path: path.join(artifacts, 'preview.png'),
+    fullPage: true,
+  });
   await panel.locator('#create-campaign').click();
   await panel.locator('#queue-content [data-start]').waitFor();
   let snap = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'snapshot' }));
@@ -439,6 +458,66 @@ try {
   await panel.locator('#queue-content [data-record-page="1"]').click();
   assert.equal(await panel.locator('#queue-content tbody tr').count(), 11);
   step('Large recipient lists paginate and imported markup remains plain text');
+  const records = panel.locator('#queue-content .recipient-records');
+  for (const view of ['queue', 'history']) {
+    await panel.locator(`[data-tab=${view}]`).click();
+    const metrics = await panel
+      .locator(`#${view === 'queue' ? 'queue-content' : 'history-detail'} .recipient-records`)
+      .evaluate((el) => ({
+        height: el.getBoundingClientRect().height,
+        scrollable: el.scrollHeight > el.clientHeight,
+        header: getComputedStyle(el.querySelector('th')).position,
+      }));
+    assert.ok(metrics.height <= 280, `${view} log exceeds its height limit`);
+    assert.equal(metrics.scrollable, true);
+    assert.equal(metrics.header, 'sticky');
+  }
+  await panel.locator('[data-tab=queue]').click();
+  await records
+    .locator('details')
+    .nth(3)
+    .evaluate((el) => {
+      el.open = true;
+    });
+  const position = await records.evaluate((el) => {
+    el.scrollTop = 180;
+    return el.scrollTop;
+  });
+  await panel.evaluate(async (id) => {
+    const db = await import('./lib/db.js');
+    const c = await db.get('campaigns', id);
+    c.reason = '队列布局检查';
+    await db.put('campaigns', c);
+    await chrome.runtime.sendMessage({ event: 'state-changed' }).catch(() => {});
+  }, large.id);
+  await panel.locator('#queue-content .notice').filter({ hasText: '队列布局检查' }).waitFor();
+  assert.ok(Math.abs((await records.evaluate((el) => el.scrollTop)) - position) <= 1);
+  assert.equal(await records.locator('details').nth(3).getAttribute('open'), '');
+  await records
+    .locator('details')
+    .nth(3)
+    .evaluate((el) => {
+      el.open = false;
+    });
+  await records.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await panel.locator('#toast').evaluate((el) => {
+    el.hidden = true;
+  });
+  await panel.screenshot({
+    path: path.join(artifacts, 'queue-compact-zh.png'),
+    fullPage: true,
+  });
+  await panel.locator('#language-picker').selectOption('en');
+  await panel.screenshot({
+    path: path.join(artifacts, 'queue-compact-en.png'),
+    fullPage: true,
+  });
+  await panel.locator('#language-picker').selectOption('zh');
+  step(
+    'Queue and history logs stay compact, scroll internally and preserve expanded details on refresh',
+  );
   await panel.evaluate(async (id) => {
     const db = await import('./lib/db.js');
     const c = await db.get('campaigns', id);
@@ -545,7 +624,10 @@ try {
   await panel.locator('#message-text').fill('Hello {{name}}, here is your update.');
   await panel.locator('#campaign-name').fill('Customer update');
   await panel.locator('#toast').evaluate((el) => (el.hidden = true));
-  await panel.screenshot({ path: path.join(artifacts, 'message-en.png'), fullPage: true });
+  await panel.screenshot({
+    path: path.join(artifacts, 'message-en.png'),
+    fullPage: true,
+  });
   for (const width of [320, 360, 450, 800]) {
     await panel.setViewportSize({ width, height: 1000 });
     for (const view of ['contacts', 'compose', 'queue', 'history', 'settings']) {
@@ -555,6 +637,12 @@ try {
         false,
         `${view} English overflow at ${width}`,
       );
+      if (view === 'queue')
+        assert.ok(
+          await panel
+            .locator('#queue-content .recipient-records')
+            .evaluate((el) => el.getBoundingClientRect().height <= 280),
+        );
     }
   }
   step('English layout fits 320, 360, 450 and 800 px widths');
@@ -599,7 +687,12 @@ try {
   );
   console.log(
     JSON.stringify(
-      { passed: checks.length, pageErrors: errors, realWhatsAppSent: false, blockedRequests },
+      {
+        passed: checks.length,
+        pageErrors: errors,
+        realWhatsAppSent: false,
+        blockedRequests,
+      },
       null,
       2,
     ),

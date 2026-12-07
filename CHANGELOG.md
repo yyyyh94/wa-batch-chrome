@@ -1,5 +1,12 @@
 # Changelog / 更新记录
 
+## 1.2.1
+
+- Compact recipient logs in the queue and history, with internal scrolling and a sticky table header.
+- Preserve the scroll position and expanded message details when an activity refreshes.
+
+缩小队列和历史中的收件人记录，限制列表高度、支持内部滚动并固定表头；活动刷新时保留滚动位置和已展开的消息内容。
+
 ## 1.2.0
 
 - English and Simplified Chinese UI, with a persistent language picker and browser-language default.

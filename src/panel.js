@@ -287,7 +287,11 @@ async function downloadExcel(matrix, name) {
     sheet = book.addWorksheet('Contacts');
   matrix.forEach((row) => sheet.addRow(row.map((v) => String(v ?? ''))));
   sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF19362E' } };
+  sheet.getRow(1).fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF19362E' },
+  };
   sheet.getRow(1).height = 26;
   sheet.columns.forEach((col, i) => {
     col.width = i === 2 ? 48 : 23;
@@ -409,12 +413,12 @@ function rowsHTML(c) {
         )
       : '';
   return t(
-    '<div class="table-wrap"><table><thead><tr><th>联系人 / 内容</th><th>状态</th></tr></thead><tbody>{0}</tbody></table></div>{1}',
+    '<div class="table-wrap recipient-records" data-view="{2}" tabindex="0" role="region" aria-label="收件人记录"><table><thead><tr><th>联系人 / 内容</th><th>状态</th></tr></thead><tbody>{0}</tbody></table></div>{1}',
     c.recipients
       .slice(current * 50, current * 50 + 50)
       .map((r) =>
         t(
-          '<tr><td><div>{0}</div><div class="phone">{1}</div><details class="row-detail"><summary>查看内容{2}</summary><div class="log-text">{3}</div>{4}{5}{6}</details></td><td><span class="status {7}">{8}</span>{9}</td></tr>',
+          '<tr><td><div>{0}</div><div class="phone">{1}</div><details class="row-detail" data-recipient="{10}"><summary>查看内容{2}</summary><div class="log-text">{3}</div>{4}{5}{6}</details></td><td><span class="status {7}">{8}</span>{9}</td></tr>',
           esc(r.name || r.phone),
           esc(r.phone),
           r.error ? t(' / 原因') : '',
@@ -433,11 +437,27 @@ function rowsHTML(c) {
                 c.id,
               )
             : '',
+          esc(r.id),
         ),
       )
       .join(''),
     pager,
+    esc(c.id + ':' + current),
   );
+}
+function replaceRecordContent(container, html) {
+  const previous = container.querySelector('.recipient-records');
+  const view = previous?.dataset.view;
+  const scrollTop = previous?.scrollTop || 0;
+  const expanded = new Set(
+    [...(previous?.querySelectorAll('details[open]') || [])].map((el) => el.dataset.recipient),
+  );
+  container.innerHTML = html;
+  const records = container.querySelector('.recipient-records');
+  if (!records || records.dataset.view !== view) return;
+  for (const detail of records.querySelectorAll('details'))
+    detail.open = expanded.has(detail.dataset.recipient);
+  records.scrollTop = scrollTop;
 }
 function renderQueue() {
   const c = currentCampaign();
@@ -449,41 +469,44 @@ function renderQueue() {
   }
   const p = progress(c);
   activeCampaignId = c.id;
-  $('#queue-content').innerHTML = t(
-    '<div class="progress-summary"><div class="progress-top"><div><h2>{0}</h2><small class="muted">{1}</small></div><span class="badge {2}">{3}</span></div><div class="progress-numbers"><strong>已处理 {4} / {5} 人</strong><span>{6}%</span></div><div class="progress-track"><i style="width:{7}%"></i></div><p class="small muted" id="next-send-label"></p></div><div class="stats"><div class="stat"><strong>{8}</strong><span>已提交</span></div><div class="stat"><strong>{9}</strong><span>待发送</span></div><div class="stat"><strong>{10}</strong><span>失败</span></div><div class="stat"><strong>{11}</strong><span>待核对</span></div></div>{12}<div class="queue-controls">{13}{14}<button class="secondary" data-export-log="{15}">导出记录</button></div><p class="hint">今日已尝试 {16} 次。活动间隔 {17}–{18} 秒，每 {19} 位休息 {20} 秒。<br>已提交 ≠ 已送达或已读。电脑休眠或关闭 Chrome 后，发送会延后。</p><div class="section-heading"><h2>收件人记录</h2><span class="muted small">{21} 已跳过</span></div>{22}',
-    esc(c.name),
-    date(c.createdAt),
-    esc(c.status),
-    t(STATUS_LABELS[c.status]),
-    p.done,
-    p.total,
-    p.percent,
-    p.percent,
-    p.submitted,
-    p.queued,
-    p.failed,
-    p.uncertain,
-    c.reason ? `<div class="notice">${esc(t(c.reason))}</div>` : '',
-    c.status === 'running'
-      ? t('<button class="primary" data-pause="{0}">暂停发送</button>', c.id)
-      : c.status === 'paused'
-        ? `<button class="primary" data-start="${c.id}" ${p.uncertain || p.sending ? 'disabled' : ''}>${p.done ? t('继续发送') : t('开始发送')}</button>`
+  replaceRecordContent(
+    $('#queue-content'),
+    t(
+      '<div class="progress-summary"><div class="progress-top"><div><h2>{0}</h2><small class="muted">{1}</small></div><span class="badge {2}">{3}</span></div><div class="progress-numbers"><strong>已处理 {4} / {5} 人</strong><span>{6}%</span></div><div class="progress-track"><i style="width:{7}%"></i></div><p class="small muted" id="next-send-label"></p></div><div class="stats"><div class="stat"><strong>{8}</strong><span>已提交</span></div><div class="stat"><strong>{9}</strong><span>待发送</span></div><div class="stat"><strong>{10}</strong><span>失败</span></div><div class="stat"><strong>{11}</strong><span>待核对</span></div></div>{12}<div class="queue-controls">{13}{14}<button class="secondary" data-export-log="{15}">导出记录</button></div><p class="hint">今日已尝试 {16} 次。活动间隔 {17}–{18} 秒，每 {19} 位休息 {20} 秒。<br>已提交 ≠ 已送达或已读。电脑休眠或关闭 Chrome 后，发送会延后。</p><div class="section-heading"><h2>收件人记录</h2><span class="muted small">{21} 已跳过</span></div>{22}',
+      esc(c.name),
+      date(c.createdAt),
+      esc(c.status),
+      t(STATUS_LABELS[c.status]),
+      p.done,
+      p.total,
+      p.percent,
+      p.percent,
+      p.submitted,
+      p.queued,
+      p.failed,
+      p.uncertain,
+      c.reason ? `<div class="notice">${esc(t(c.reason))}</div>` : '',
+      c.status === 'running'
+        ? t('<button class="primary" data-pause="{0}">暂停发送</button>', c.id)
+        : c.status === 'paused'
+          ? `<button class="primary" data-start="${c.id}" ${p.uncertain || p.sending ? 'disabled' : ''}>${p.done ? t('继续发送') : t('开始发送')}</button>`
+          : '',
+      ['running', 'paused'].includes(c.status)
+        ? t(
+            '<button class="secondary" data-cancel="{0}" {1}>取消活动</button>',
+            c.id,
+            p.sending ? 'disabled' : '',
+          )
         : '',
-    ['running', 'paused'].includes(c.status)
-      ? t(
-          '<button class="secondary" data-cancel="{0}" {1}>取消活动</button>',
-          c.id,
-          p.sending ? 'disabled' : '',
-        )
-      : '',
-    c.id,
-    state.quota,
-    c.settings.minDelay,
-    c.settings.maxDelay,
-    c.settings.batchSize,
-    c.settings.cooldown,
-    p.skipped,
-    rowsHTML(c),
+      c.id,
+      state.quota,
+      c.settings.minDelay,
+      c.settings.maxDelay,
+      c.settings.batchSize,
+      c.settings.cooldown,
+      p.skipped,
+      rowsHTML(c),
+    ),
   );
   countdown();
 }
@@ -523,14 +546,17 @@ function renderHistory() {
         .join('')
     : t('<div class="card empty">还没有活动记录。</div>');
   const c = state.campaigns.find((x) => x.id === historyId);
-  $('#history-detail').innerHTML = c
-    ? t(
-        '<div class="section-heading"><h2>{0} · 明细</h2><button class="text-button" data-open-queue="{1}">在队列中打开</button></div>{2}',
-        esc(c.name),
-        c.id,
-        rowsHTML(c),
-      )
-    : '';
+  replaceRecordContent(
+    $('#history-detail'),
+    c
+      ? t(
+          '<div class="section-heading"><h2>{0} · 明细</h2><button class="text-button" data-open-queue="{1}">在队列中打开</button></div>{2}',
+          esc(c.name),
+          c.id,
+          rowsHTML(c),
+        )
+      : '',
+  );
 }
 async function checkConnection() {
   $('#connection-text').textContent = t('正在检测…');
@@ -766,7 +792,9 @@ $('#delete-template').addEventListener(
       { confirm: t('删除') },
     );
     if (!confirmed) return;
-    await request('save-templates', { templates: state.templates.filter((t) => t.id !== id) });
+    await request('save-templates', {
+      templates: state.templates.filter((t) => t.id !== id),
+    });
     await refresh();
     toast(t('模板已删除'));
   }),
@@ -917,7 +945,12 @@ document.addEventListener(
         await saveContacts(
           state.contacts.map((x) =>
             x.id === c.id
-              ? { ...x, name: $('#edit-name').value, message: $('#edit-message').value, vars }
+              ? {
+                  ...x,
+                  name: $('#edit-name').value,
+                  message: $('#edit-message').value,
+                  vars,
+                }
               : x,
           ),
         );
@@ -965,7 +998,10 @@ document.addEventListener(
     if (b.dataset.view) {
       historyId = b.dataset.view;
       renderHistory();
-      $('#history-detail').scrollIntoView({ behavior: 'instant', block: 'start' });
+      $('#history-detail').scrollIntoView({
+        behavior: 'instant',
+        block: 'start',
+      });
     }
     if (b.dataset.openQueue) {
       activeCampaignId = b.dataset.openQueue;
