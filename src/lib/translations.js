@@ -1,5 +1,7 @@
 // Chinese source strings are stable message identifiers. User content is never translated.
 export const EN = {
+  联系人名单: 'Contact list',
+  发送设置与说明: 'Sending settings and notes',
   'WA-Batch-导入错误.csv': 'WA-Batch-import-errors.csv',
   'WA-Batch-发送记录-{0}.csv': 'WA-Batch-send-log-{0}.csv',
   '删除后无法在此工作台恢复。可以先导出记录。WhatsApp 中的消息不会被删除。':

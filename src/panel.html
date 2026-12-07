@@ -7,27 +7,29 @@
     <link rel="stylesheet" href="panel.css" />
   </head>
   <body>
-    <header class="app-header">
-      <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3.8-.9L4 20l1.4-4.2A8 8 0 1 1 20 11.5Z" />
-        <path d="M8.5 11.5h7m-7-3h4.5" /></svg
-      ><strong>WA Batch</strong><span class="app-subtitle">WhatsApp 群发</span
-      ><select id="language-picker" aria-label="Language / 语言" data-no-translate>
-        <option value="zh">中文</option>
-        <option value="en">English</option></select
-      ><span class="version">1.2.1</span>
-    </header>
-    <div class="connection">
-      <span class="dot" id="connection-dot"></span><span id="connection-text">未检测连接</span
-      ><button id="check-connection" class="text-button">检测</button
-      ><button id="open-whatsapp" class="text-button">打开 WhatsApp</button>
+    <div class="workspace-header">
+      <header class="app-header">
+        <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3.8-.9L4 20l1.4-4.2A8 8 0 1 1 20 11.5Z" />
+          <path d="M8.5 11.5h7m-7-3h4.5" /></svg
+        ><strong>WA Batch</strong><span class="app-subtitle">WhatsApp 群发</span
+        ><select id="language-picker" aria-label="Language / 语言" data-no-translate>
+          <option value="zh">中文</option>
+          <option value="en">English</option></select
+        ><span class="version">1.3.0</span>
+      </header>
+      <div class="connection">
+        <span class="dot" id="connection-dot"></span><span id="connection-text">未检测连接</span
+        ><button id="check-connection" class="text-button">检测</button
+        ><button id="open-whatsapp" class="text-button">打开 WhatsApp</button>
+      </div>
+      <nav aria-label="工作台导航">
+        <button data-tab="contacts" class="active" aria-current="page">
+          联系人 <span id="contact-count">0</span></button
+        ><button data-tab="compose">消息</button><button data-tab="queue">队列</button
+        ><button data-tab="history">历史</button><button data-tab="settings">设置</button>
+      </nav>
     </div>
-    <nav aria-label="工作台导航">
-      <button data-tab="contacts" class="active" aria-current="page">
-        联系人 <span id="contact-count">0</span></button
-      ><button data-tab="compose">消息</button><button data-tab="queue">队列</button
-      ><button data-tab="history">历史</button><button data-tab="settings">设置</button>
-    </nav>
     <main>
       <section id="contacts" class="tab-panel">
         <div class="page-heading">
@@ -81,7 +83,13 @@
           <label class="inline"><input type="checkbox" id="select-all" /> 全选筛选结果</label
           ><span id="selection-count" class="muted">已选 0</span>
         </div>
-        <div id="contact-table" class="table-wrap"></div>
+        <div
+          id="contact-table"
+          class="table-wrap contact-records"
+          tabindex="0"
+          role="region"
+          aria-label="联系人名单"
+        ></div>
         <div id="contact-pagination" class="pagination"></div>
         <div class="button-row wrap bulk-actions">
           <button id="remove-selected" class="text-button danger">移除选中</button>
@@ -97,71 +105,84 @@
           <h1>编辑消息</h1>
           <span class="muted small">草稿自动保存</span>
         </div>
-        <div class="card editor-card">
-          <label
-            >活动名称<input id="campaign-name" maxlength="100" placeholder="例如：客户回访"
-          /></label>
-          <div class="section-heading">
-            <h2>消息内容</h2>
-            <button id="save-template" class="text-button">保存为模板</button>
+        <div class="compose-layout">
+          <div class="compose-editor">
+            <div class="card editor-card">
+              <label
+                >活动名称<input id="campaign-name" maxlength="100" placeholder="例如：客户回访"
+              /></label>
+              <div class="section-heading">
+                <h2>消息内容</h2>
+                <button id="save-template" class="text-button">保存为模板</button>
+              </div>
+              <div class="template-row">
+                <select id="template-picker" aria-label="选择消息模板">
+                  <option value="">选择已保存的模板</option></select
+                ><button id="delete-template" class="text-button danger" disabled>删除</button>
+              </div>
+              <div class="editor-tools">
+                <span class="muted">插入</span
+                ><button class="chip" data-insert="{{name}}">姓名</button
+                ><button class="chip" data-insert="{{phone}}">号码</button
+                ><button class="chip" data-insert="[[您好|你好]]">随机文本</button>
+              </div>
+              <textarea
+                id="message-text"
+                maxlength="10000"
+                rows="6"
+                aria-label="消息内容"
+                placeholder="输入消息，使用 {{name}} 插入姓名"
+              ></textarea>
+              <div class="editor-footer">
+                <span>变量 {{company}} · 随机文本 [[A|B]]</span
+                ><span id="char-count">0 / 10000</span>
+              </div>
+              <details class="field-help">
+                <summary>模板与单独消息如何使用</summary>
+                <p>
+                  可使用导入表格的任意自定义列作为变量，例如 {{company}}。联系人 message
+                  列有内容时，会覆盖这里的消息。随机文本在创建活动时固定。
+                </p>
+              </details>
+            </div>
+            <div class="card attachment-card">
+              <div class="card-heading">
+                <h2>附件 <span id="attachment-count" class="count">0</span></h2>
+                <label
+                  for="attachment-input"
+                  class="text-button file-label"
+                  tabindex="0"
+                  role="button"
+                  >添加文件<input type="file" id="attachment-input" multiple hidden
+                /></label>
+              </div>
+              <div id="attachment-list" class="attachment-list"></div>
+              <p class="hint">图片、视频或文件。最多 5 个，单个 10 MB，合计 20 MB。</p>
+              <label class="inline small"
+                ><input type="checkbox" id="as-document" /> 图片和视频作为文件发送</label
+              >
+            </div>
           </div>
-          <div class="template-row">
-            <select id="template-picker" aria-label="选择消息模板">
-              <option value="">选择已保存的模板</option></select
-            ><button id="delete-template" class="text-button danger" disabled>删除</button>
-          </div>
-          <div class="editor-tools">
-            <span class="muted">插入</span><button class="chip" data-insert="{{name}}">姓名</button
-            ><button class="chip" data-insert="{{phone}}">号码</button
-            ><button class="chip" data-insert="[[您好|你好]]">随机文本</button>
-          </div>
-          <textarea
-            id="message-text"
-            maxlength="10000"
-            rows="6"
-            aria-label="消息内容"
-            placeholder="输入消息，使用 {{name}} 插入姓名"
-          ></textarea>
-          <div class="editor-footer">
-            <span>变量 {{company}} · 随机文本 [[A|B]]</span><span id="char-count">0 / 10000</span>
-          </div>
-          <details class="field-help">
-            <summary>模板与单独消息如何使用</summary>
-            <p>
-              可使用导入表格的任意自定义列作为变量，例如 {{company}}。联系人 message
-              列有内容时，会覆盖这里的消息。随机文本在创建活动时固定。
-            </p>
+          <details class="card preview-card" open>
+            <summary>消息预览 <span class="muted small">仅预览</span></summary>
+            <div class="preview-controls">
+              <select id="preview-contact" aria-label="选择预览联系人"></select
+              ><button id="refresh-preview" class="text-button">换一版</button>
+            </div>
+            <div class="chat-preview">
+              <div class="chat-bubble" id="message-preview">选择联系人后显示预览。</div>
+            </div>
+            <p id="preview-error" class="error-text" role="alert"></p>
           </details>
         </div>
-        <div class="card attachment-card">
-          <div class="card-heading">
-            <h2>附件 <span id="attachment-count" class="count">0</span></h2>
-            <label for="attachment-input" class="text-button file-label" tabindex="0" role="button"
-              >添加文件<input type="file" id="attachment-input" multiple hidden
-            /></label>
+        <div class="compose-actions">
+          <div class="launch-summary">
+            <strong id="launch-count">0 位收件人</strong
+            ><span id="launch-policy">间隔 45–90 秒</span>
           </div>
-          <div id="attachment-list" class="attachment-list"></div>
-          <p class="hint">图片、视频或文件。最多 5 个，单个 10 MB，合计 20 MB。</p>
-          <label class="inline small"
-            ><input type="checkbox" id="as-document" /> 图片和视频作为文件发送</label
-          >
+          <button id="create-campaign" class="primary full">创建活动</button>
+          <p class="hint center">创建后需在队列中手动开始，不会立即发送。</p>
         </div>
-        <details class="card preview-card" open>
-          <summary>消息预览 <span class="muted small">仅预览</span></summary>
-          <div class="preview-controls">
-            <select id="preview-contact" aria-label="选择预览联系人"></select
-            ><button id="refresh-preview" class="text-button">换一版</button>
-          </div>
-          <div class="chat-preview">
-            <div class="chat-bubble" id="message-preview">选择联系人后显示预览。</div>
-          </div>
-          <p id="preview-error" class="error-text" role="alert"></p>
-        </details>
-        <div class="launch-summary">
-          <strong id="launch-count">0 位收件人</strong><span id="launch-policy">间隔 45–90 秒</span>
-        </div>
-        <button id="create-campaign" class="primary full">创建活动</button>
-        <p class="hint center">创建后需在队列中手动开始，不会立即发送。</p>
       </section>
       <section id="queue" class="tab-panel" hidden>
         <div class="page-heading">

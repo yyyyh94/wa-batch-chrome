@@ -1,5 +1,14 @@
 # Changelog / 更新记录
 
+## 1.3.0
+
+- Consistent, compact navigation, spacing and controls across all five views.
+- Sticky navigation and primary contact/message actions; scrollable contact lists with selected-row highlighting.
+- Message editing and preview sit side by side in wider panels.
+- Queue progress and counters share one card; sending settings expand on demand.
+
+统一五个页面的导航、间距和控件；固定顶部导航与联系人、消息页的主要操作，联系人列表内部滚动并突出选中行；宽窗口中消息编辑和预览并排显示；队列合并进度与统计，发送规则按需展开。
+
 ## 1.2.1
 
 - Compact recipient logs in the queue and history, with internal scrolling and a sticky table header.

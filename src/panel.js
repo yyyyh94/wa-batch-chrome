@@ -136,6 +136,10 @@ function renderContacts() {
   const rows = filtered();
   page = Math.min(page, Math.max(0, Math.ceil(rows.length / 50) - 1));
   const slice = rows.slice(page * 50, page * 50 + 50);
+  const table = $('#contact-table');
+  const view = page + ':' + $('#contact-search').value.trim().toLowerCase();
+  const scrollTop = table.dataset.view === view ? table.scrollTop : 0;
+  table.dataset.view = view;
   $('#list-count').textContent = state.contacts.length;
   $('#selection-count').textContent = t('已选 {0}', selected.size);
   $('#select-all').checked = rows.length > 0 && rows.every((c) => selected.has(c.id));
@@ -159,6 +163,7 @@ function renderContacts() {
           .join(''),
       )
     : `<div class="empty">${state.contacts.length ? t('未找到匹配的联系人。') : t('<strong>暂无联系人</strong>导入表格，或手动添加联系人。')}</div>`;
+  table.scrollTop = scrollTop;
   $('#contact-pagination').innerHTML =
     rows.length > 50
       ? t(
@@ -446,6 +451,7 @@ function rowsHTML(c) {
   );
 }
 function replaceRecordContent(container, html) {
+  const policyOpen = container.querySelector('.queue-policy')?.open;
   const previous = container.querySelector('.recipient-records');
   const view = previous?.dataset.view;
   const scrollTop = previous?.scrollTop || 0;
@@ -453,6 +459,7 @@ function replaceRecordContent(container, html) {
     [...(previous?.querySelectorAll('details[open]') || [])].map((el) => el.dataset.recipient),
   );
   container.innerHTML = html;
+  if (policyOpen) container.querySelector('.queue-policy')?.setAttribute('open', '');
   const records = container.querySelector('.recipient-records');
   if (!records || records.dataset.view !== view) return;
   for (const detail of records.querySelectorAll('details'))
@@ -472,7 +479,7 @@ function renderQueue() {
   replaceRecordContent(
     $('#queue-content'),
     t(
-      '<div class="progress-summary"><div class="progress-top"><div><h2>{0}</h2><small class="muted">{1}</small></div><span class="badge {2}">{3}</span></div><div class="progress-numbers"><strong>已处理 {4} / {5} 人</strong><span>{6}%</span></div><div class="progress-track"><i style="width:{7}%"></i></div><p class="small muted" id="next-send-label"></p></div><div class="stats"><div class="stat"><strong>{8}</strong><span>已提交</span></div><div class="stat"><strong>{9}</strong><span>待发送</span></div><div class="stat"><strong>{10}</strong><span>失败</span></div><div class="stat"><strong>{11}</strong><span>待核对</span></div></div>{12}<div class="queue-controls">{13}{14}<button class="secondary" data-export-log="{15}">导出记录</button></div><p class="hint">今日已尝试 {16} 次。活动间隔 {17}–{18} 秒，每 {19} 位休息 {20} 秒。<br>已提交 ≠ 已送达或已读。电脑休眠或关闭 Chrome 后，发送会延后。</p><div class="section-heading"><h2>收件人记录</h2><span class="muted small">{21} 已跳过</span></div>{22}',
+      '<div class="progress-summary"><div class="progress-top"><div><h2>{0}</h2><small class="muted">{1}</small></div><span class="badge {2}">{3}</span></div><div class="progress-numbers"><strong>已处理 {4} / {5} 人</strong><span>{6}%</span></div><div class="progress-track"><i style="width:{7}%"></i></div><p class="small muted" id="next-send-label"></p><div class="stats"><div class="stat"><strong>{8}</strong><span>已提交</span></div><div class="stat"><strong>{9}</strong><span>待发送</span></div><div class="stat"><strong>{10}</strong><span>失败</span></div><div class="stat"><strong>{11}</strong><span>待核对</span></div></div></div>{12}<div class="queue-controls">{13}{14}<button class="secondary" data-export-log="{15}">导出记录</button></div><details class="queue-policy"><summary>发送设置与说明</summary><p class="hint">今日已尝试 {16} 次。活动间隔 {17}–{18} 秒，每 {19} 位休息 {20} 秒。<br>已提交 ≠ 已送达或已读。电脑休眠或关闭 Chrome 后，发送会延后。</p></details><div class="section-heading"><h2>收件人记录</h2><span class="muted small">{21} 已跳过</span></div>{22}',
       esc(c.name),
       date(c.createdAt),
       esc(c.status),
