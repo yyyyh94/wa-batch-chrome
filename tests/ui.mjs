@@ -580,6 +580,7 @@ try {
     const db = await import('./lib/db.js');
     const c = await db.get('campaigns', id);
     c.status = 'running';
+    c.nextAt = null;
     c.account = 'test-account';
     c.recipients[0].status = 'sending';
     await db.put('campaigns', c);
