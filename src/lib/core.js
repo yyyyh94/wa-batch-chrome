@@ -6,7 +6,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dailyLimit: 50,
   batchSize: 10,
   cooldown: 300,
-  maxFailures: 2,
   timezone: 'Asia/Shanghai',
 });
 export const STATUS_LABELS = {
@@ -194,7 +193,8 @@ export function renderTemplate(template, contact, rng = Math.random) {
 }
 export function validateSettings(input) {
   const s = { ...DEFAULT_SETTINGS, ...input };
-  for (const k of ['minDelay', 'maxDelay', 'dailyLimit', 'batchSize', 'cooldown', 'maxFailures']) {
+  delete s.maxFailures;
+  for (const k of ['minDelay', 'maxDelay', 'dailyLimit', 'batchSize', 'cooldown']) {
     s[k] = Number(s[k]);
     if (!Number.isInteger(s[k])) throw new Error('发送策略必须填写整数');
   }
@@ -203,7 +203,6 @@ export function validateSettings(input) {
   if (s.dailyLimit < 1 || s.dailyLimit > 1000) throw new Error('每日上限须为 1–1000 次提交尝试');
   if (s.batchSize < 1 || s.batchSize > 100 || s.cooldown < 60 || s.cooldown > 86400)
     throw new Error('每批 1–100 人，批间休息 60–86400 秒');
-  if (s.maxFailures < 1 || s.maxFailures > 10) throw new Error('连续失败停止阈值须为 1–10');
   if (!/^\d{0,3}$/.test(String(s.countryCode))) throw new Error('默认区号为 1–3 位数字，不含 +');
   try {
     new Intl.DateTimeFormat('en', { timeZone: s.timezone });

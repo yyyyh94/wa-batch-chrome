@@ -33,16 +33,14 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 });
 chrome.alarms.onAlarm.addListener(async (alarm) => {
-  if (alarm.name === 'wa-batch-tick') {
+  if (alarm.name === 'wa-batch-tick' || alarm.name === 'wa-batch-recovery') {
     try {
       await ready;
+      if (alarm.name === 'wa-batch-recovery') await engine.recover();
       await engine.tick();
-    } catch (e) {
-      const active = (await all('campaigns')).find((c) => c.status === 'running');
-      if (active) {
-        await engine.pause(active.id, '队列中断：' + e.message);
-        await engine.recover();
-      }
+    } catch (error) {
+      console.error('队列异常，稍后尝试跳过当前记录继续恢复', error);
+      await chrome.alarms.create('wa-batch-recovery', { delayInMinutes: 1 });
     }
   }
 });
@@ -153,7 +151,6 @@ async function handle(msg) {
         files,
         recipients,
         settings,
-        consecutiveFailures: 0,
         nextAt: null,
       };
       await put('campaigns', campaign);

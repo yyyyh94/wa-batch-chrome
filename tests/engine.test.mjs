@@ -88,41 +88,80 @@ test('daily quota is shared across campaigns and failed attempts count', async (
   assert.equal([...f.quotas.values()][0], 1);
   assert.equal((await f.repo.get('a')).recipients[1].status, 'queued');
 });
-test('continuous failures pause automatically', async () => {
-  const f = fixture();
-  f.adapter.send = async () => ({ ok: false, uncertain: false, error: 'no account' });
+test('failed contacts are skipped and consecutive per-contact errors do not pause later recipients', async () => {
+  const f = fixture(3);
+  f.adapter.send = async (row) =>
+    row.id === 'r2'
+      ? { ok: true, ids: ['msg-final'] }
+      : { ok: false, uncertain: false, error: 'number not registered' };
   await f.engine.start('a');
   f.advance(1001);
   await f.engine.tick();
+  let c = await f.repo.get('a');
+  assert.equal(c.recipients[0].status, 'failed');
+  assert.equal(c.recipients[1].status, 'queued');
+  assert.equal(c.status, 'running');
   f.advance(45000);
   await f.engine.tick();
-  assert.equal((await f.repo.get('a')).status, 'paused');
-  assert.equal((await f.repo.get('a')).consecutiveFailures, 2);
+  c = await f.repo.get('a');
+  assert.equal(c.recipients[1].status, 'failed');
+  assert.equal(c.recipients[2].status, 'queued');
+  assert.equal(c.status, 'running');
+  f.advance(45000);
+  await f.engine.tick();
+  c = await f.repo.get('a');
+  assert.equal(c.recipients[2].status, 'submitted');
+  assert.equal(c.status, 'completed');
 });
-test('uncertain delivery pauses, is never retried, and requires reconciliation', async () => {
-  const f = fixture();
-  f.adapter.send = async () => {
-    throw new Error('tab closed');
+test('uncertain delivery is not retried and later recipients continue after a manual pause and resume', async () => {
+  const f = fixture(3);
+  const attempted = [];
+  f.adapter.send = async (row) => {
+    attempted.push(row.id);
+    if (row.id === 'r0') throw new Error('tab closed');
+    return { ok: true, ids: ['msg-' + row.id] };
   };
   await f.engine.start('a');
   f.advance(1001);
   await f.engine.tick();
-  assert.equal((await f.repo.get('a')).recipients[0].status, 'uncertain');
-  await assert.rejects(f.engine.start('a'), /核对/);
+  let c = await f.repo.get('a');
+  assert.equal(c.recipients[0].status, 'uncertain');
+  assert.equal(c.recipients[1].status, 'queued');
+  assert.equal(c.status, 'running');
+  await f.engine.pause('a');
+  await f.engine.start('a');
+  f.advance(45000);
+  await f.engine.tick();
+  c = await f.repo.get('a');
+  assert.deepEqual(attempted, ['r0', 'r1']);
+  assert.equal(c.recipients[0].status, 'uncertain');
+  assert.equal(c.recipients[1].status, 'submitted');
+  assert.equal(c.recipients[2].status, 'queued');
+  assert.equal(c.status, 'running');
   await f.engine.resolve('a', 'r0', 'skipped');
   assert.equal((await f.repo.get('a')).recipients[0].status, 'skipped');
+  assert.deepEqual(attempted, ['r0', 'r1']);
 });
 test('restart marks persisted in-flight row uncertain and never resends it', async () => {
   const f = fixture();
   const c = await f.repo.get('a');
   c.status = 'running';
+  c.account = 'account-A';
   c.recipients[0].status = 'sending';
   await f.repo.save(c);
   await f.engine.recover();
-  assert.equal((await f.repo.get('a')).status, 'paused');
-  assert.equal((await f.repo.get('a')).recipients[0].status, 'uncertain');
+  let recovered = await f.repo.get('a');
+  assert.equal(recovered.status, 'running');
+  assert.equal(recovered.recipients[0].status, 'uncertain');
   await f.engine.tick();
   assert.equal(f.sent(), 0);
+  f.advance(1001);
+  await f.engine.tick();
+  recovered = await f.repo.get('a');
+  assert.equal(recovered.recipients[0].status, 'uncertain');
+  assert.equal(recovered.recipients[1].status, 'submitted');
+  assert.equal(recovered.status, 'running');
+  assert.equal(f.sent(), 1);
 });
 test('pausing during send preserves the in-flight result and stops the rest', async () => {
   const f = fixture();

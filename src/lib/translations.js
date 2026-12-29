@@ -213,13 +213,16 @@ export const EN = {
   每日尝试上限: 'Daily attempt limit',
   每批人数: 'Contacts per batch',
   '批间休息 / 秒': 'Rest between batches / s',
-  连续失败停止次数: 'Stop after consecutive failures',
   '每日尝试跨活动累计，失败也计数。暂停会等待当前联系人处理结束。':
-    'Daily attempts are shared across activities, including failures. Pausing waits for the current contact to finish.',
+    'Daily attempts are shared across activities, including failed and uncertain contacts. Pausing waits for the current contact to finish.',
+  '每日尝试跨活动累计，失败也计数。单个联系人错误会自动跳过并继续队列；暂停会等待当前联系人处理结束。':
+    'Daily attempts are shared across activities, including errors. A contact-level error skips that contact and the queue continues. Pausing waits for the current contact to finish.',
   保存设置: 'Save settings',
   发送状态与兼容性: 'Status and compatibility',
   '“已提交”表示 WhatsApp 返回消息 ID，不代表送达或已读。不明确的结果会暂停并标记待核对。':
-    '“Submitted” means WhatsApp returned a message ID, not delivery or read confirmation. Uncertain results pause the queue for review.',
+    '“Submitted” means WhatsApp returned a message ID, not delivery or read confirmation. Uncertain results are marked for review; the queue continues with later contacts.',
+  '“已提交”表示 WhatsApp 返回消息 ID，不代表送达或已读。不确定的结果会标记待核对，队列继续处理后续联系人。':
+    '“Submitted” means WhatsApp returned a message ID, not delivery or read confirmation. Uncertain results are marked for review while the queue continues with later contacts.',
   '使用非官方网页适配器，WhatsApp 更新后可能需要更新插件。随机间隔和休息不能保证账号不受限制。':
     'Uses an unofficial web adapter. WhatsApp updates may require an extension update. Random intervals and breaks cannot guarantee account safety.',
   本地数据: 'Local data',
@@ -263,15 +266,16 @@ export const EN = {
     'Intervals must be 30–3600 seconds; maximum must not be less than minimum',
   '每日上限须为 1–1000 次提交尝试': 'Daily limit must be 1–1000 contact attempts',
   '每批 1–100 人，批间休息 60–86400 秒': 'Use 1–100 contacts per batch and a 60–86400 second rest',
-  '连续失败停止阈值须为 1–10': 'Failure stop threshold must be 1–10',
   '默认区号为 1–3 位数字，不含 +': 'Default country code must be 1–3 digits, without +',
   时区无效: 'Invalid time zone',
   '执行过程被中断，请先在聊天中核对，避免重复发送':
     'Interrupted during submission. Check the chat before retrying to avoid duplicates.',
+  '发送中断的联系人已标记待核对，队列将继续处理其他联系人':
+    'The interrupted contact needs review. The queue will continue with other contacts.',
   有发送结果待核对: 'Some submission results need review',
   找不到活动: 'Activity not found',
   活动已结束: 'This activity has ended',
-  请先核对未确认的发送结果: 'Review uncertain submissions before continuing',
+  '当前联系人仍在提交，请稍后再继续': 'The current contact is still submitting. Try again shortly.',
   '已有活动正在运行，请先暂停': 'Another activity is running. Pause it first.',
   '请先登录 WhatsApp Web': 'Log in to WhatsApp Web first',
   '发送账号发生变化，请使用原账号或创建新活动':
@@ -286,8 +290,10 @@ export const EN = {
   'WhatsApp 连接中断': 'WhatsApp disconnected',
   '发送账号已切换，请恢复原账号': 'Sending account changed. Restore the original account.',
   发送失败: 'Submission failed',
-  '发送结果不明确，请核对后继续': 'Submission result is uncertain. Review before continuing.',
-  '连续失败，已自动停止': 'Stopped after consecutive failures',
+  '本条发送结果待核对，队列继续处理其他联系人':
+    'This submission needs review. The queue will continue with other contacts.',
+  '本条消息发送失败并已跳过，队列继续处理':
+    'This message failed and was skipped. The queue will continue.',
   'WhatsApp 适配器正在加载，请稍后重新检测': 'WhatsApp adapter is loading. Check again shortly.',
   '请在 WhatsApp Web 扫码登录': 'Scan the QR code in WhatsApp Web to log in',
   无法确认当前发送账号: 'Unable to identify the sending account',

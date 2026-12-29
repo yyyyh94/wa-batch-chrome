@@ -169,6 +169,7 @@ try {
   await panel.locator('#manual-form [name=name]').fill('Temporary');
   await panel.locator('#manual-form button').click();
   await panel.waitForFunction(() => document.querySelector('#contact-count').textContent === '3');
+  await panel.locator('#toast').filter({ hasText: '联系人已添加并选中' }).waitFor();
   await panel.locator('#manual-form [name=phone]').fill('+14155550199');
   await panel.locator('#manual-form button').click();
   await panel.locator('#toast').filter({ hasText: '号码已存在' }).waitFor();
@@ -463,6 +464,31 @@ try {
   await panel.locator('[data-tab=history]').click();
   await panel.locator(`[data-view="${large.id}"]`).click();
   await panel.locator(`[data-open-queue="${large.id}"]`).click();
+  await wa.evaluate(() => {
+    const original = window.WPP.contact.queryExists;
+    window.WPP.contact.queryExists = async (id) =>
+      id === '14155550200@c.us' ? null : original(id);
+  });
+  await panel.locator('#queue-content [data-start]').click();
+  await expect
+    .poll(async () => {
+      const result = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'snapshot' }));
+      const current = result.data.campaigns.find((c) => c.id === large.id);
+      return [current.status, current.recipients[0].status, current.recipients[1].status];
+    })
+    .toEqual(['running', 'failed', 'queued']);
+  await panel.locator('#queue-content [data-pause]').click();
+  let queueAfterError = await panel.evaluate(() =>
+    chrome.runtime.sendMessage({ type: 'snapshot' }),
+  );
+  let failedCampaign = queueAfterError.data.campaigns.find((c) => c.id === large.id);
+  assert.equal(failedCampaign.status, 'paused');
+  assert.equal(failedCampaign.recipients[0].status, 'failed');
+  assert.equal(failedCampaign.recipients[1].status, 'queued');
+  await wa.evaluate(() => {
+    window.WPP.contact.queryExists = async (id) => ({ wid: { _serialized: id } });
+  });
+  step('A recipient-level error is marked failed and the queue moves to the next contact');
   await panel.locator('#queue-content .record-disclosure > summary').click();
   assert.equal(await panel.locator('#queue-content tbody tr').count(), 50);
   assert.equal(await panel.locator('#queue-content img').count(), 0);
@@ -570,20 +596,25 @@ try {
     await new Promise((r) => setTimeout(r, 200));
   }
   const restored = recovered.data.campaigns.find((c) => c.id === large.id);
-  assert.equal(restored.status, 'paused');
+  assert.equal(restored.status, 'running');
   assert.equal(restored.recipients[0].status, 'uncertain');
-  assert.equal((await wa.evaluate(() => window.mockCalls)).length, 2);
-  step('Actual service-worker restart pauses an interrupted row without resending');
+  await expect
+    .poll(async () => {
+      const result = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'snapshot' }));
+      const current = result.data.campaigns.find((c) => c.id === large.id);
+      return [current.status, current.recipients[0].status, current.recipients[1].status];
+    })
+    .toEqual(['running', 'uncertain', 'submitted']);
+  assert.equal((await wa.evaluate(() => window.mockCalls)).length, 3);
+  step('Actual service-worker restart marks the interrupted row uncertain and continues the queue');
   await panel.locator('[data-tab=queue]').click();
   await panel.locator('#queue-content [data-record-page="-1"]').click();
-  assert.equal(await panel.locator('#queue-content [data-start]').isDisabled(), true);
+  await panel.locator('#queue-content [data-pause]').waitFor();
+  await panel.locator('#queue-content [data-resolve][data-resolution=skipped]').waitFor();
   await panel.locator('#queue-content [data-resolve][data-resolution=skipped]').click();
   await panel.locator('#modal-confirm').click();
-  await panel.waitForFunction(
-    () => !document.querySelector('#queue-content [data-start]').disabled,
-  );
-  assert.equal((await wa.evaluate(() => window.mockCalls)).length, 2);
-  step('Reconciling an uncertain row never triggers a new submission');
+  assert.equal((await wa.evaluate(() => window.mockCalls)).length, 3);
+  step('Reviewing an interrupted row never resubmits it or blocks later queue entries');
   await panel.locator('#queue-content [data-cancel]').click();
   await panel.locator('#modal-confirm').click();
   await panel.locator('#queue-content .badge.cancelled').waitFor();
@@ -592,7 +623,7 @@ try {
   await panel.locator(`[data-delete-campaign="${large.id}"]`).click();
   await panel.locator('#modal-confirm').click();
   await panel.locator(`[data-delete-campaign="${large.id}"]`).waitFor({ state: 'detached' });
-  assert.equal((await wa.evaluate(() => window.mockCalls)).length, 2);
+  assert.equal((await wa.evaluate(() => window.mockCalls)).length, 3);
   step('Deleting local activity history leaves message adapter untouched');
   await panel.locator('[data-tab=settings]').click();
   await panel.locator('#delete-unused-files').click();

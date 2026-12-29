@@ -17,9 +17,10 @@ A local-first Chrome side-panel extension for WhatsApp Web. Import contacts from
 - Browse compact recipient logs with internal scrolling and a fixed header; refreshes preserve your position.
 - Keep navigation and primary actions in reach; message editing and preview use a vertical layout at every width.
 - Fold contact lists, activity history and recipient logs. Recipient logs start collapsed and retain their state during refresh.
-- Configure random intervals, daily limits, batch breaks, and consecutive-failure stops.
+- Configure random intervals, daily limits, and batch breaks.
 - Persist drafts, contacts, files, and history in the browser. No hosted backend, analytics, or cloud sync.
-- Keep uncertain submissions paused for manual review rather than automatically retrying.
+- Skip a contact after an explicit submission error and continue the queue, even after consecutive contact errors.
+- Keep uncertain outcomes marked for manual review without resending them; continue with other contacts.
 
 ## Install
 
@@ -69,11 +70,11 @@ Import limits: 10 MB, 10,000 rows, 100 columns. Excel uses the first worksheet. 
 
 ### Queue and status
 
-Defaults: 45–90 seconds between contacts, 50 attempts per day, a 300-second break after every 10 successful contacts, and a pause after 2 consecutive failures. Daily attempts are shared across activities in the configured time zone, including failed and uncertain attempts.
+Defaults: 45–90 seconds between contacts, 50 attempts per day, and a 300-second break after every 10 successful contacts. Daily attempts are shared across activities in the configured time zone, including failed and uncertain attempts.
 
-Chrome scheduling may be delayed. Sleeping or closing Chrome suspends work; it does not produce catch-up bursts. Pause waits for the current contact to finish. Cancel skips queued contacts. Failed contacts are not retried automatically.
+Chrome scheduling may be delayed. Sleeping or closing Chrome suspends work; it does not produce catch-up bursts. A contact-level error is marked failed and skipped while later contacts continue. Pause waits for the current contact to finish. Cancel skips queued contacts. Failed contacts are not retried automatically.
 
-Activities bind to the sending account used on first start. Account changes pause the queue. Interrupted or partial submissions become **Needs review**; check the actual chat and mark the result or skip it. Neither review action sends a message.
+Activities bind to the sending account used on first start. Account changes pause the queue. Interrupted or partial submissions become **Needs review**; later contacts can continue, but the uncertain contact is never automatically retried. Check the actual chat and mark the result or skip it. Neither review action sends a message.
 
 **Submitted means that WhatsApp returned a message ID. It does not confirm delivery or read status.**
 

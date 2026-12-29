@@ -507,7 +507,7 @@ function renderQueue() {
       c.status === 'running'
         ? t('<button class="primary" data-pause="{0}">暂停发送</button>', c.id)
         : c.status === 'paused'
-          ? `<button class="primary" data-start="${c.id}" ${p.uncertain || p.sending ? 'disabled' : ''}>${p.done ? t('继续发送') : t('开始发送')}</button>`
+          ? `<button class="primary" data-start="${c.id}" ${p.sending ? 'disabled' : ''}>${p.done ? t('继续发送') : t('开始发送')}</button>`
           : '',
       ['running', 'paused'].includes(c.status)
         ? t(

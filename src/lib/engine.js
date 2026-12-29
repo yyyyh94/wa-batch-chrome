@@ -19,20 +19,21 @@ export class QueueEngine {
           r.status = 'uncertain';
           r.error = '执行过程被中断，请先在聊天中核对，避免重复发送';
         }
-        c.status = 'paused';
-        c.reason = '有发送结果待核对';
-        c.nextAt = null;
+        if (c.status === 'running') {
+          c.reason = '发送中断的联系人已标记待核对，队列将继续处理其他联系人';
+          c.nextAt = Math.max(this.now() + 1000, c.nextAt || 0);
+        }
         await this.save(c);
-      } else if (c.status === 'running')
-        await this.schedule(Math.max(this.now() + 1000, c.nextAt || 0));
+      }
+      if (c.status === 'running') await this.schedule(Math.max(this.now() + 1000, c.nextAt || 0));
     }
   }
   async start(id) {
     const c = await this.repo.get(id);
     if (!c) throw new Error('找不到活动');
     if (['completed', 'cancelled'].includes(c.status)) throw new Error('活动已结束');
-    if (c.recipients.some((r) => ['sending', 'uncertain'].includes(r.status)))
-      throw new Error('请先核对未确认的发送结果');
+    if (c.recipients.some((r) => r.status === 'sending'))
+      throw new Error('当前联系人仍在提交，请稍后再继续');
     const other = (await this.repo.list()).find((x) => x.id !== id && x.status === 'running');
     if (other) throw new Error('已有活动正在运行，请先暂停');
     const connection = await this.adapter.check();
@@ -131,22 +132,16 @@ export class QueueEngine {
       if (result.ok) {
         target.status = 'submitted';
         target.error = '';
-        c.consecutiveFailures = 0;
+        c.reason = '';
       } else {
         target.status = result.uncertain ? 'uncertain' : 'failed';
         target.error = result.error || '发送失败';
-        c.consecutiveFailures = (c.consecutiveFailures || 0) + 1;
+        c.reason = result.uncertain
+          ? '本条发送结果待核对，队列继续处理其他联系人'
+          : '本条消息发送失败并已跳过，队列继续处理';
       }
       const stats = progress(c);
-      if (result.uncertain) {
-        c.status = 'paused';
-        c.reason = '发送结果不明确，请核对后继续';
-        c.nextAt = null;
-      } else if (c.consecutiveFailures >= c.settings.maxFailures) {
-        c.status = 'paused';
-        c.reason = '连续失败，已自动停止';
-        c.nextAt = null;
-      } else if (!stats.queued) {
+      if (!stats.queued) {
         c.status = 'completed';
         c.nextAt = null;
       } else {

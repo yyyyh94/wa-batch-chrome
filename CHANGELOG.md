@@ -1,5 +1,14 @@
 # Changelog / 更新记录
 
+## 1.4.0
+
+- Skip a contact after a definitive submission error and continue the queue, even after consecutive contact errors.
+- Keep uncertain outcomes marked for review without resending them; other queued contacts continue, including after service-worker recovery.
+- Preserve queue pauses for disconnected sessions, account changes, daily limits and deliberate user pauses.
+- Remove the consecutive-failure setting because an individual contact error no longer stops the activity.
+
+明确失败的联系人标为失败并跳过，连续失败也继续后续队列；结果不确定的记录保留“待核对”，不自动重发，其余联系人继续处理（包括后台恢复后）。连接中断、账号变化、每日上限与用户主动暂停仍会暂停队列；移除连续失败暂停设置。
+
 ## 1.3.1
 
 - Keep message editing and preview vertically stacked at every panel width.

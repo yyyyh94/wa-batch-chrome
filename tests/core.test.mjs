@@ -101,6 +101,8 @@ test('custom messages override shared templates and random alternatives are boun
   assert.throws(() => renderTemplate('[[broken', c));
 });
 test('strategy validation and delay bounds', () => {
+  assert.equal('maxFailures' in DEFAULT_SETTINGS, false);
+  assert.equal('maxFailures' in validateSettings({ ...DEFAULT_SETTINGS, maxFailures: 2 }), false);
   assert.equal(
     randomDelay(DEFAULT_SETTINGS, () => 0),
     45000,
